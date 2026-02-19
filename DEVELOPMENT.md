@@ -1,170 +1,200 @@
 # Development Documentation
 
-## Current Implementation Status
+## Implementation Status
 
-### Backend Architecture (COMPLETE)
+### Architecture Overview
 
-The backend follows a clean architecture pattern with clear separation of concerns:
+The backend follows clean architecture with clear separation:
 
 ```
-main.py → api/routes.py → services/* → utils/* → db/*
+Request → Middleware → Routes → Services → Utils/DB → Response
 ```
-
-### API Layer (COMPLETE)
-
-| Component | File | Status | Notes |
-|-----------|------|--------|-------|
-| Main App | main.py | Done | FastAPI with lifespan events |
-| Routes | api/routes.py | Done | 10 endpoints implemented |
-| Dependencies | api/deps.py | Done | DB session injection |
-| Middleware | api/middleware.py | Done | Logging + Error handling |
-| CORS | main.py | Done | All origins allowed for demo |
-
-### Database Layer (COMPLETE)
-
-| Component | File | Status | Notes |
-|-----------|------|--------|-------|
-| Engine | db/database.py | Done | Async SQLAlchemy |
-| Models | db/models.py | Done | 3 tables (documents, ner_requests, classification_requests) |
-| CRUD | db/crud.py | Done | Full CRUD operations |
-| Supabase | db/database.py | Done | PostgreSQL via asyncpg |
-
-### Services Layer (COMPLETE)
-
-| Service | File | Status | Model | Fallback |
-|---------|------|--------|-------|----------|
-| Classifier | services/classifier_service.py | Done | BERT | Keyword matching |
-| NER | services/ner_service.py | Done | InLegalBERT | Regex patterns |
-| Generator | services/generator_service.py | Done | GPT-2 | Templates |
-| Recommender | services/recommender_service.py | Done | Sentence-BERT | Rules |
-| Pipeline | services/pipeline_service.py | Done | Orchestrator | N/A |
-| PDF | services/pdf_service.py | Done | ReportLab | N/A |
-
-### Core Infrastructure (COMPLETE)
-
-| Component | File | Status | Providers |
-|-----------|------|--------|-----------|
-| Cache | core/cache.py | Done | Redis, Mock |
-| Vector DB | core/vector_db.py | Done | Pinecone, ChromaDB, Mock |
-| LLM | core/llm.py | Done | OpenAI, LangChain, Mock |
-
-### Schemas (COMPLETE)
-
-| Schema | Purpose |
-|--------|---------|
-| GenerateRequest | Full pipeline input |
-| GenerateResponse | Full pipeline output |
-| ClassifyRequest | Classification input |
-| ClassificationResult | Classification output |
-| NERRequest | NER input |
-| NERResult | NER output |
-| DocumentResponse | Document data |
-| HealthResponse | Health check |
 
 ---
 
-## Pending Development
+## Completed Implementation
 
-### ML Models (NOT LOADED - NEED TRAINING)
+### API Layer
 
-The infrastructure is ready but models need to be trained/fine-tuned:
+| Component | File | Description |
+|-----------|------|-------------|
+| Main Application | `main.py` | FastAPI app with lifespan events |
+| API Routes | `api/routes.py` | 12 REST endpoints |
+| Dependencies | `api/deps.py` | Database session injection |
+| Logging Middleware | `api/middleware.py` | Request/response logging |
+| Error Middleware | `api/middleware.py` | Global exception handling |
+| CORS Configuration | `main.py` | Cross-origin support |
 
-| Model | Status | Location | Next Steps |
-|-------|--------|----------|------------|
-| Classifier | Not trained | models/classifier/ | Train BERT on legal docs |
-| NER | Not trained | models/ner/ | Fine-tune InLegalBERT |
-| Generator | Not trained | models/generator/ | Fine-tune GPT-2/Llama |
-| Recommender | Not trained | models/recommender/ | Train sentence encoder |
+### Database Layer
 
-Current behavior: All services use fallback implementations (keyword matching, regex, templates).
+| Component | File | Description |
+|-----------|------|-------------|
+| Async Engine | `db/database.py` | SQLAlchemy async engine |
+| ORM Models | `db/models.py` | 3 tables defined |
+| CRUD Operations | `db/crud.py` | Full CRUD implementation |
+| Supabase Support | `db/database.py` | PostgreSQL via asyncpg |
 
-### Database Migrations (NOT IMPLEMENTED)
+**Database Tables:**
+- `documents` - Main document storage
+- `ner_requests` - NER request logging
+- `classification_requests` - Classification logging
 
-Currently using SQLAlchemy auto-create. For production:
+### Services Layer
 
-- Need Alembic migrations
-- Migration scripts for schema changes
-- Version control for DB schema
+| Service | File | Model Support | Fallback |
+|---------|------|---------------|----------|
+| Classifier | `services/classifier_service.py` | BERT | Keyword matching |
+| NER | `services/ner_service.py` | InLegalBERT | Regex patterns |
+| Generator | `services/generator_service.py` | GPT-2/Llama | Templates |
+| Recommender | `services/recommender_service.py` | Sentence-BERT | Rule engine |
+| Pipeline | `services/pipeline_service.py` | Orchestrator | N/A |
+| PDF | `services/pdf_service.py` | ReportLab | N/A |
 
-### Authentication (NOT IMPLEMENTED)
+### Core Infrastructure
 
-No auth currently. For production need:
-
-- JWT token authentication
-- User management
-- Role-based access control
-- API key management
-
-### Rate Limiting (NOT IMPLEMENTED)
-
-No rate limiting. For production need:
-
-- Request rate limits
-- Per-user quotas
-- DDoS protection
-
-### Background Jobs (NOT IMPLEMENTED)
-
-All processing is synchronous. For production need:
-
-- Celery or similar
-- Task queue
-- Progress tracking
-- Retry logic
-
-### Testing (NOT IMPLEMENTED)
-
-No tests currently. Need:
-
-- Unit tests for services
-- Integration tests for API
-- Model evaluation tests
-- Performance benchmarks
+| Component | File | Providers |
+|-----------|------|-----------|
+| Caching | `core/cache.py` | Redis, In-memory |
+| Vector DB | `core/vector_db.py` | Pinecone, ChromaDB, Mock |
+| LLM | `core/llm.py` | OpenAI, LangChain, Mock |
 
 ---
 
-## Integration Points
+## API Endpoints Reference
 
-### Frontend Connection
+### Health Endpoints
 
-Frontend should connect to:
+| Method | Path | Description |
+|--------|------|-------------|
+| GET | `/` | Root info |
+| GET | `/ping` | Latency check |
+| GET | `/api/health` | Health status |
+| GET | `/api/status` | Detailed status |
 
-```javascript
-const API_BASE = 'http://localhost:8000/api';
+### Processing Endpoints
 
-// Health check
-fetch(`${API_BASE}/health`);
+| Method | Path | Description |
+|--------|------|-------------|
+| POST | `/api/classify` | Document classification |
+| POST | `/api/ner` | Entity extraction |
+| POST | `/api/generate` | Full pipeline |
 
-// Generate document
-fetch(`${API_BASE}/generate`, {
-  method: 'POST',
-  headers: { 'Content-Type': 'application/json' },
-  body: JSON.stringify({
-    text: 'your legal document text...',
-    include_pdf: true,
-    custom_title: 'Document Analysis'
-  })
-});
+### Document Endpoints
 
-// Get all documents
-fetch(`${API_BASE}/documents`);
+| Method | Path | Description |
+|--------|------|-------------|
+| GET | `/api/documents` | List documents |
+| GET | `/api/documents/count` | Count documents |
+| GET | `/api/documents/{id}` | Get document |
+| GET | `/api/documents/{id}/pdf` | Download PDF |
+| DELETE | `/api/documents/{id}` | Delete document |
 
-// Download PDF
-window.open(`${API_BASE}/documents/${docId}/pdf`);
+### LLM Endpoints
+
+| Method | Path | Description |
+|--------|------|-------------|
+| POST | `/api/llm/chat` | Chat with LLM |
+| POST | `/api/vector/search` | Vector similarity search |
+
+---
+
+## Configuration Reference
+
+### Required Environment Variables
+
+None - all have defaults for demo mode.
+
+### Optional Environment Variables
+
+| Variable | Default | Description |
+|----------|---------|-------------|
+| `DEBUG` | `true` | Enable debug mode |
+| `DATABASE_URL` | SQLite | Database connection |
+| `SUPABASE_DB_URL` | - | Supabase PostgreSQL |
+| `MODEL_DEVICE` | `cpu` | cuda or cpu |
+| `CLASSIFIER_MODEL_PATH` | `models/classifier` | Path to model |
+| `NER_MODEL_PATH` | `models/ner` | Path to model |
+| `CACHE_ENABLED` | `true` | Enable caching |
+| `REDIS_URL` | - | Redis connection |
+| `VECTOR_DB_TYPE` | `mock` | Vector DB type |
+| `LLM_PROVIDER` | `mock` | LLM provider |
+| `LLM_API_KEY` | - | API key for LLM |
+
+---
+
+## Database Configuration
+
+### SQLite (Default)
+
+```bash
+DATABASE_URL=sqlite+aiosqlite:///./legai.db
 ```
 
-### Model Loading
+No setup required - database created automatically.
 
-Models load lazily on first API call. To preload:
+### Supabase PostgreSQL
 
-```python
-# In model_loader.py, add preload function
-async def preload_all_models():
-    model_loader.load_classifier()
-    model_loader.load_ner()
-    model_loader.load_generator()
-    model_loader.load_recommender()
+```bash
+SUPABASE_URL=https://xxxxx.supabase.co
+SUPABASE_KEY=eyJhbGciOiJ...
+SUPABASE_DB_URL=postgresql://postgres.xxxxx:password@aws-0-region.pooler.supabase.com:6543/postgres
 ```
+
+Setup steps:
+1. Create project at supabase.com
+2. Get credentials from Settings > API
+3. Get database URL from Settings > Database
+4. Add to `.env` file
+
+---
+
+## ML Model Integration
+
+### Model Directory Structure
+
+```
+models/
+├── classifier/
+│   ├── config.json
+│   ├── pytorch_model.bin (or model.safetensors)
+│   └── tokenizer files...
+├── ner/
+│   ├── config.json
+│   ├── pytorch_model.bin
+│   └── tokenizer files...
+├── generator/
+│   └── ...
+└── recommender/
+    └── ...
+```
+
+### Adding Trained Models
+
+1. Train your model or download pre-trained
+2. Save to appropriate directory
+3. Update path in `.env` if different
+4. Restart server - models load on first API call
+
+### Model Requirements
+
+**Classifier:**
+- HuggingFace `AutoModelForSequenceClassification`
+- Labels: document types
+
+**NER:**
+- HuggingFace `AutoModelForTokenClassification`
+- Labels: B-PERSON, I-PERSON, B-ORG, etc.
+
+**Generator:**
+- HuggingFace `AutoModelForCausalLM`
+- Trained on legal text
+
+**Recommender:**
+- HuggingFace `AutoModel` (sentence encoder)
+
+---
+
+## Extending the System
 
 ### Adding New Entity Types
 
@@ -173,13 +203,20 @@ Edit `utils/fallbacks.py`:
 ```python
 ENTITY_PATTERNS = {
     "NEW_ENTITY": [
-        r"your_regex_pattern_here",
+        r"your_regex_pattern",
     ],
-    # ... existing patterns
 }
 ```
 
-Update `services/ner_service.py` NER_LABELS dict.
+Update `services/ner_service.py`:
+
+```python
+NER_LABELS = {
+    ...,
+    17: "B-NEW_ENTITY",
+    18: "I-NEW_ENTITY",
+}
+```
 
 ### Adding New Document Types
 
@@ -187,8 +224,7 @@ Edit `utils/fallbacks.py`:
 
 ```python
 LEGAL_DOC_TYPES = {
-    "new_type": ["keyword1", "keyword2", "keyword3"],
-    # ... existing types
+    "new_type": ["keyword1", "keyword2"],
 }
 
 RECOMMENDATION_TEMPLATES = {
@@ -198,66 +234,75 @@ RECOMMENDATION_TEMPLATES = {
 }
 ```
 
+### Adding New Endpoints
+
+1. Define schema in `schemas/schemas.py`
+2. Add route in `api/routes.py`
+3. Implement logic in services
+4. Update documentation
+
 ---
 
-## Environment Variables Reference
+## Pending Development
 
-| Variable | Required | Default | Description |
-|----------|----------|---------|-------------|
-| DATABASE_URL | No | sqlite+aiosqlite:///./legai.db | Local database URL |
-| SUPABASE_URL | No | - | Supabase project URL |
-| SUPABASE_KEY | No | - | Supabase anon key |
-| SUPABASE_DB_URL | No | - | Supabase PostgreSQL URL |
-| MODEL_DEVICE | No | cpu | cuda or cpu |
-| MODEL_MAX_LENGTH | No | 512 | Max token length |
-| CLASSIFIER_MODEL_PATH | No | models/classifier | Path to classifier |
-| NER_MODEL_PATH | No | models/ner | Path to NER model |
-| GENERATOR_MODEL_PATH | No | models/generator | Path to generator |
-| RECOMMENDER_MODEL_PATH | No | models/recommender | Path to recommender |
-| OUTPUT_DIR | No | outputs | PDF output directory |
-| CACHE_ENABLED | No | true | Enable caching |
-| CACHE_TTL_SECONDS | No | 3600 | Cache TTL |
-| REDIS_URL | No | - | Redis connection URL |
-| VECTOR_DB_TYPE | No | mock | mock/pinecone/chroma |
-| VECTOR_DB_URL | No | - | Vector DB connection |
-| LLM_PROVIDER | No | mock | mock/openai/langchain |
-| LLM_API_KEY | No | - | LLM API key |
-| LLM_MODEL | No | gpt-4 | Model name |
-| DEBUG | No | true | Debug mode |
+### High Priority
+
+| Feature | Status | Effort |
+|---------|--------|--------|
+| NER Model Training | Pending | High |
+| Classifier Training | Pending | High |
+| Authentication (JWT) | Not Started | Medium |
+| Rate Limiting | Not Started | Low |
+
+### Medium Priority
+
+| Feature | Status | Effort |
+|---------|--------|--------|
+| Alembic Migrations | Not Started | Low |
+| Background Jobs | Not Started | Medium |
+| WebSocket Support | Not Started | Medium |
+| Unit Tests | Not Started | High |
+
+### Low Priority
+
+| Feature | Status | Effort |
+|---------|--------|--------|
+| Multi-tenant | Not Started | High |
+| Audit Logging | Not Started | Medium |
+| Analytics | Not Started | Medium |
+| A/B Testing | Not Started | High |
 
 ---
 
 ## Troubleshooting
 
-### Database Connection Issues
+### Database Connection
 
 ```bash
-# Check Supabase connection
-psql "postgresql://postgres:password@db.project.supabase.co:5432/postgres"
+# Test Supabase connection
+psql "your-supabase-db-url"
 
-# Check local SQLite
+# Check SQLite
 ls -la legai.db
 ```
 
-### Model Loading Issues
+### Model Loading
 
 ```bash
-# Check model files exist
+# Verify model files
 ls -la models/ner/
-# Should see: config.json, pytorch_model.bin or model.safetensors
+# Should contain: config.json, pytorch_model.bin
 
 # Test model loading
 python -c "from transformers import AutoModel; AutoModel.from_pretrained('models/ner')"
 ```
 
-### Port Already in Use
+### Port Conflicts
 
 ```bash
-# Find process using port 8000
-lsof -i :8000
-
-# Kill process
-kill -9 <PID>
+# Find process on port 8000
+netstat -ano | findstr :8000   # Windows
+lsof -i :8000                  # macOS/Linux
 
 # Use different port
 uvicorn main:app --port 8001
@@ -269,6 +314,65 @@ uvicorn main:app --port 8001
 # Reinstall dependencies
 pip install -r requirements.txt --force-reinstall
 
-# Check Python version
+# Verify Python version
 python --version  # Should be 3.11+
 ```
+
+---
+
+## Development Commands
+
+```bash
+# Run development server
+uvicorn main:app --reload
+
+# Run with specific host/port
+uvicorn main:app --host 0.0.0.0 --port 8000
+
+# Run production server
+gunicorn main:app -w 4 -k uvicorn.workers.UvicornWorker
+
+# Format code (if black installed)
+black .
+
+# Type check (if mypy installed)
+mypy .
+```
+
+---
+
+## File Count Summary
+
+| Category | Count | Files |
+|----------|-------|-------|
+| Main | 2 | main.py, config.py |
+| API | 4 | routes.py, deps.py, middleware.py, __init__.py |
+| Core | 4 | cache.py, vector_db.py, llm.py, __init__.py |
+| Database | 4 | database.py, models.py, crud.py, __init__.py |
+| Schemas | 2 | schemas.py, __init__.py |
+| Services | 7 | 6 services + __init__.py |
+| Utils | 3 | model_loader.py, fallbacks.py, __init__.py |
+| Config | 4 | requirements.txt, .env.example, .gitignore |
+| Docs | 2 | README.md, DEVELOPMENT.md |
+| **Total** | **32** | |
+
+---
+
+## Demo Mode
+
+The system runs in demo mode by default with:
+
+- SQLite database (auto-created)
+- In-memory caching
+- Mock vector database
+- Mock LLM responses
+- Fallback implementations for all ML services
+
+This allows full API testing without any external dependencies.
+
+For production, configure:
+- Supabase database
+- Redis caching
+- Pinecone/ChromaDB
+- OpenAI API
+- Trained ML models
